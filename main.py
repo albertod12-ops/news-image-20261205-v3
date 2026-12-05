@@ -8,7 +8,8 @@ The grader runs this program twice and both runs must write the same
 bytes, so this is a pure copy: no clock, no randomness, no network, no
 computation. It never removes the output directory itself: on the grader
 /output is a bind mount and deleting it fails EBUSY (AGENTS.md §13). It
-only creates the directory when missing and writes the one file inside it.
+only creates the directory when missing, clears the entries inside it,
+and writes the one file inside it.
 
 Local run: mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
 """
@@ -34,11 +35,27 @@ def picture_size(path):
     return None
 
 
+def clear_dir_contents(path):
+    """Remove every entry inside path, never path itself (§13).
+
+    On the grader /output is a bind mount: removing the directory fails
+    EBUSY, so only its contents are cleared. Files and symlinks are
+    unlinked; subdirectories are removed recursively.
+    """
+    for name in os.listdir(path):
+        target = os.path.join(path, name)
+        if os.path.isdir(target) and not os.path.islink(target):
+            shutil.rmtree(target)
+        else:
+            os.remove(target)
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     src = os.path.join(here, "entry.png")
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
+    clear_dir_contents(out_dir)
     dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(src, dst)
 
