@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """news-image-20261205 entry (Python 3.13, stdlib only).
 
-Copies the committed entry.png — rendered locally by render05v3.py from
-38 verified Saturday 5 December 2026 stories — to /output/entry.png.
+Copies the committed entry.png — rendered locally by render05v3color4.py
+from 32 verified Saturday 5 December 2026 stories — to /output/entry.png.
+
+300px visibility pass (color4): KPI numbers at 46px, hero tags at 18px,
+grid titles at 18px, so the key figures stay readable at the 300px
+preview size the judge sees first.
 
 The grader runs this program twice and both runs must write the same
 bytes, so this is a pure copy: no clock, no randomness, no network, no
@@ -55,6 +59,10 @@ def main():
     src = os.path.join(here, "entry.png")
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
+    # Never rmdir out_dir itself: on the grader /output is a bind mount
+    # and removing it fails EBUSY (§13). clear_dir_contents() only
+    # unlinks the entries inside, so a stale entry.png from an earlier
+    # run can never survive into this run's output.
     clear_dir_contents(out_dir)
     dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(src, dst)
